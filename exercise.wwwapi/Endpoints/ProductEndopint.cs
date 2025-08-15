@@ -18,14 +18,16 @@ namespace exercise.wwwapi.Endpoints
             products.MapDelete("/{id}", Delete);
             products.MapPut("/{id}", Update);
 
- 
         }
 
         [ProducesResponseType(StatusCodes.Status200OK)]
-        public static async Task<IResult> GetProducts(IRepository repository)
+        public static async Task<IResult> GetProducts(IRepository repository, string? category)
         {
-            var results = await repository.GetAsync();
+
+            var results = await repository.GetAsync(category);
+            if (results == null && category is not null) return TypedResults.NotFound(new { Error = $"No product in category {category} Found!" });
             return TypedResults.Ok(results);
+
         }
 
 
@@ -42,6 +44,7 @@ namespace exercise.wwwapi.Endpoints
 
         [ProducesResponseType(StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status201Created)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
         public static async Task<IResult> AddProduct(IRepository repository, ProductPost model)
         {
             Product entity = new Product();
@@ -61,7 +64,7 @@ namespace exercise.wwwapi.Endpoints
         public static async Task<IResult> Delete(IRepository repository, int id)
         {
             var entity = await repository.DeleteAsync(id);
-            return entity is not null ? TypedResults.Ok(entity) : TypedResults.NotFound();
+            return entity is not null ? TypedResults.Ok(entity) : TypedResults.NotFound(new { Error = "Product not found"});
 
         }
 
@@ -72,6 +75,12 @@ namespace exercise.wwwapi.Endpoints
         public static async Task<IResult> Update(IRepository repository, int id, ProductPut model)
         {
             var entity = await repository.GetByIdAsync(id);
+
+            if (entity is null)
+            {
+                return TypedResults.NotFound(new { Error = "Product not found" });
+                
+            }
 
             if (model.Name != null) entity.Name = model.Name;
             if (model.Category != null) entity.Category = model.Category;
