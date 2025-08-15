@@ -59,14 +59,11 @@ namespace exercise.wwwapi.Endpoints
         public static async Task<IResult> UpdateProduct(IRepository repository, int id, ProductPut model)
         {
             var products = await repository.GetAsync("");
-            var product = products.Where(product => product.Name == model.Name).First();
+            var product = products.Where(product => (product.Name == model.Name) && (id != product.Id));
 
-            if (product != null)
+            if (product == null)
             {
-                if (id == product.Id)
-                {
-
-                }else return TypedResults.BadRequest("Product with provided name already exists.");
+                 return TypedResults.BadRequest("Product with provided name already exists.");
             }
 
             var entity = new Product();
@@ -85,5 +82,7 @@ namespace exercise.wwwapi.Endpoints
             var results = await repository.DeleteAsync(id);
             return results == null ? TypedResults.NotFound("Product not found.") : TypedResults.Ok(results);
         }
+
+
     }
 }
